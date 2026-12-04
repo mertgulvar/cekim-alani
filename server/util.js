@@ -216,3 +216,10 @@ export class UserError extends Error {
     this.details = details;
   }
 }
+
+/** Uzantısız dosya adı (uzantının büyük/küçük harfinden bağımsız). */
+export function stemOf(name) {
+  const s = String(name);
+  const i = s.lastIndexOf('.');
+  return i > 0 ? s.slice(0, i) : s;
+}
