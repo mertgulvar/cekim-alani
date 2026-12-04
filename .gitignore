@@ -1,0 +1,12 @@
+node_modules/
+# Kullanıcı verisi, arşiv, önbellek ve teslimler asla Git'e girmez
+CekimAlani-Veri/
+CekimAlani-Arsiv/
+.veri/
+*.zip
+*.part
+/tmp/
+/test-out/
+.env
+.DS_Store
+Thumbs.db
