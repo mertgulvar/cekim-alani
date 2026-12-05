@@ -209,6 +209,19 @@ export function CullView({ data, p, reload, updateAssets, setProject, route }) {
   }
 }
 
+// yalnız kapsayıcıyı kaydırır; pencereyi kaydırmaz
+function scrollInto(box, el, axis) {
+  if (!box || !el) return;
+  if (axis === 'x') {
+    const l = el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2;
+    box.scrollLeft = Math.max(0, l);
+  } else {
+    const t = el.offsetTop - box.offsetTop;
+    if (t < box.scrollTop) box.scrollTop = t;
+    else if (t + el.clientHeight > box.scrollTop + box.clientHeight) box.scrollTop = t + el.clientHeight - box.clientHeight;
+  }
+}
+
 function badges(a) {
   return html`<span class="tl">
       ${a.pick === 'picked' && html`<span class="pill picked">✓ Seçildi</span>`}
@@ -231,7 +244,7 @@ function badges(a) {
 function Grid({ list, cur, multi, setMulti, size, onOpen, onPick }) {
   const ref = useRef();
   useEffect(() => {
-    ref.current?.querySelector('.thumb.cur')?.scrollIntoView({ block: 'nearest' });
+    scrollInto(ref.current, ref.current?.querySelector('.thumb.cur'), 'y');
   }, [cur]);
   // büyük listede yalnız görünen kısım + tampon çizilir
   const [limit, setLimit] = useState(200);
@@ -260,7 +273,7 @@ function Grid({ list, cur, multi, setMulti, size, onOpen, onPick }) {
 function Film({ list, cur, onPick }) {
   const ref = useRef();
   useEffect(() => {
-    ref.current?.querySelector('.thumb.cur')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    scrollInto(ref.current, ref.current?.querySelector('.thumb.cur'), 'x');
   }, [cur]);
   const i = Math.max(0, list.findIndex((a) => a.id === cur));
   const win = list.slice(Math.max(0, i - 40), i + 40);

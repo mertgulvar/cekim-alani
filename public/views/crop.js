@@ -18,10 +18,13 @@ function inFormat(a, f) {
 export function CropView(ctx) {
   const { data, p, route } = ctx;
   const [side, setSide] = useState(route.query.panel === 'renk' ? 'color' : 'crop');
+  useEffect(() => {
+    setSide(route.query.panel === 'renk' ? 'color' : 'crop');
+  }, [route.query.panel]);
   return html`<div>
     <div class="toolbar" style="padding:8px 16px">
-      <button class=${cls('btn small', side === 'crop' && 'on')} onClick=${() => setSide('crop')}>Kadraj</button>
-      <button class=${cls('btn small', side === 'color' && 'on')} onClick=${() => setSide('color')}>Renk (XMP)</button>
+      <button class=${cls('btn small', side === 'crop' && 'on')} onClick=${() => setQuery({ panel: '' })}>Kadraj</button>
+      <button class=${cls('btn small', side === 'color' && 'on')} onClick=${() => setQuery({ panel: 'renk' })}>Renk (XMP)</button>
       <span class="grow"></span>
       <span class="small muted">Yalnız oranlı kırpma, yeniden boyutlandırma ve XMP renk ayarı. Üretken dolgu, esnetme, rötuş veya keskinleştirme yok.</span>
     </div>
@@ -32,15 +35,23 @@ export function CropView(ctx) {
 // ---------------------------------------------------------------------------
 function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
   const [fmt, setFmt] = useState(route.query.format && ASPECT[route.query.format] ? route.query.format : 'feed');
-  const list = useMemo(() => data.assets.filter((a) => inFormat(a, fmt)), [data.assets, fmt]);
   const [cur, setCur] = useState(route.query.kare || null);
+  useEffect(() => {
+    const f = route.query.format && ASPECT[route.query.format] ? route.query.format : null;
+    if (f && f !== fmt) setFmt(f);
+    if (route.query.kare && route.query.kare !== cur) setCur(route.query.kare);
+  }, [route.query.format, route.query.kare]);
+  const list = useMemo(() => data.assets.filter((a) => inFormat(a, fmt)), [data.assets, fmt]);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const shown = onlyOpen ? list.filter((a) => !a.crops[fmt]?.ready) : list;
-  const a = shown.find((x) => x.id === cur) || list.find((x) => x.id === cur) || shown[0] || null;
+  const lastIdx = useRef(0);
+  // onaylanan kare “yalnız bekleyenler” listesinden düşünce aynı sıradaki sonraki kareye geçilir
+  const a = shown.find((x) => x.id === cur) || (onlyOpen ? shown[Math.min(lastIdx.current, shown.length - 1)] : list.find((x) => x.id === cur)) || shown[0] || null;
   useEffect(() => {
     if (a && a.id !== cur) setCur(a.id);
   }, [a?.id]);
   const idx = shown.findIndex((x) => x.id === a?.id);
+  if (idx >= 0) lastIdx.current = idx;
   const step = (d) => {
     const n = shown[idx + d];
     if (n) setCur(n.id);
@@ -53,7 +64,7 @@ function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
     }
   };
   const open = list.filter((x) => !x.crops[fmt]?.ready).length;
-  return html`<div class="desk" style="grid-template-columns:230px minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr)">
+  return html`<div class="desk" style="grid-template-columns:230px minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);height:calc(100vh - 226px)">
     <aside class="left">
       <h4>Format</h4>
       ${FMT_TABS.map(([k, l]) => {
@@ -347,7 +358,7 @@ function CropEditor({ a, fmt, p, setProject, onChanged, onNext, onPrev, pos, rel
       ${(c.candidates || []).map((k, i) => html`<button class="btn small" onClick=${() => save({ candidate: i }, `${k.label} aday uygulandı`)}>${k.label}</button>`)}
       <button class="btn small" onClick=${propagate} title="Aynı serideki onaysız karelere uygula">Yakın karelere uygula</button>
       <span class="grow"></span>
-      <button class="btn primary" onClick=${() => approve(false)} disabled=${busy} title="Enter / A">${c.approved ? '✓ Onaylı' : 'Onayla ve sonraki'}</button>
+      <button class="btn primary" onClick=${() => approve(false)} disabled=${busy} title="Enter / A">${c.approved ? '✓ Onaylı — sonraki' : 'Onayla ve sonraki'}</button>
       <button class="btn small" onClick=${onNext}>Sonraki →</button>
     </div>
   </section>
@@ -381,8 +392,8 @@ function CropEditor({ a, fmt, p, setProject, onChanged, onNext, onPrev, pos, rel
       </div>
       <div class="col gap" style="margin-top:12px">
         <span class="small muted">Sunucu önizlemesi (çıktıyla aynı hesap)</span>
-        <img class="preview-out" src=${`/api/assets/${a.id}/render/${fmt}?olcek=0.3&v=${c.version}-${renderV}`} alt="Çıktı önizlemesi" style=${{ aspectRatio: `${aw}/${ah}`, maxHeight: '300px', objectFit: 'contain' }} />
-        ${a.color && html`<span class="small muted">Renk: ${a.color.text}${a.color.demo ? ' (DEMO)' : ''}</span>`}
+        <img class="preview-out" src=${`/api/assets/${a.id}/render/${fmt}?olcek=0.3&v=${c.version}-${renderV}`} alt="Çıktı önizlemesi" style=${{ aspectRatio: `${aw}/${ah}`, height: '300px', width: 'auto', maxWidth: '100%', alignSelf: 'center' }} />
+        <span class="small muted">Renk: ${p.colorMode === 'adobe' ? (a.color?.text || '—') + (a.color?.demo ? ' (DEMO)' : '') : p.colorMode === 'demo' ? 'Demo yaklaşık renk (Adobe değil)' : 'Renk uygulanmadı'}</span>
       </div>
   </aside>`;
 }
@@ -391,9 +402,9 @@ function Guides({ fmt, g }) {
   // Kılavuzlar kutunun içinde, yüzdeyle; ölçüler tahminidir ve dosyaya yazılmaz.
   const out = [];
   if (fmt === 'feed' && g.profileGrid) {
-    // profil ızgarası 3:4 — 4:5 karenin ortasında 3:4 alan (genişlik tam, yükseklik 4/3·w/(5/4·w) = %93.75)
-    const h = (4 / 3 / (5 / 4)) * 100;
-    out.push(html`<div class="guide line" style=${{ left: 0, right: 0, top: (100 - h) / 2 + '%', height: h + '%' }}></div><span class="guide lbl" style=${{ left: '4px', top: (100 - h) / 2 + 1 + '%' }}>Profil ızgarası 3:4 (tahmini)</span>`);
+    // profil ızgarası 3:4 — 4:5 kare hücrede yanlardan kırpılır: genişlik = (5/4)·(3/4) = %93.75
+    const w = (5 / 4) * (3 / 4) * 100;
+    out.push(html`<div class="guide line" style=${{ top: 0, bottom: 0, left: (100 - w) / 2 + '%', width: w + '%' }}></div><span class="guide lbl" style=${{ left: (100 - w) / 2 + 1 + '%', top: '4px' }}>Profil ızgarası 3:4 (tahmini)</span>`);
   }
   if (fmt !== 'feed') {
     if (g.safeArea) {
