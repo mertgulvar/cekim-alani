@@ -48,7 +48,10 @@ export const MIGRATIONS = {
   1: (c) => {
     const tasks = {};
     const order = [];
-    for (const t of c.tasks || []) {
+    // v1 görevleri diziydi; elle düzenlenmiş/yarım kataloglarda sözlük de kabul edilir
+    const list = Array.isArray(c.tasks) ? c.tasks : Object.values(c.tasks || {});
+    for (const t of list) {
+      if (!t || !t.id) continue;
       const id = t.id;
       tasks[id] = {
         ...t,
