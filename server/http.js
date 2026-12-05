@@ -53,9 +53,9 @@ const MIME = {
 };
 
 const VENDOR = {
-  'preact.js': path.join(NM, 'preact', 'dist', 'preact.module.js'),
-  'hooks.js': path.join(NM, 'preact', 'hooks', 'dist', 'hooks.module.js'),
-  'htm.js': path.join(NM, 'htm', 'dist', 'htm.module.js'),
+  'preact.js': path.join(NM, 'preact', 'dist', 'preact.mjs'),
+  'hooks.js': path.join(NM, 'preact', 'hooks', 'dist', 'hooks.mjs'),
+  'htm.js': path.join(NM, 'htm', 'dist', 'htm.mjs'),
 };
 
 // --- görünümler ------------------------------------------------------------
@@ -248,7 +248,6 @@ function routes(ctl) {
   }));
   add('PATCH', '/api/settings', async ({ app, body }) => {
     const allowed = ['timezone', 'outputDir', 'demoHidden', 'onboardingDone', 'personDetection', 'copyrightText', 'keepCopyright'];
-    for (const k of allowed) if (body[k] !== undefined) app.settings[k] = body[k];
     if (body.timezone) {
       try {
         new Intl.DateTimeFormat('tr-TR', { timeZone: body.timezone });
@@ -256,6 +255,7 @@ function routes(ctl) {
         throw new UserError('Geçersiz saat dilimi');
       }
     }
+    for (const k of allowed) if (body[k] !== undefined) app.settings[k] = body[k];
     app.save();
     return app.settings;
   });
@@ -901,7 +901,11 @@ export function createServer(ctl, { port }) {
       if (pathname.startsWith('/vendor/')) {
         const f = VENDOR[pathname.slice(8)];
         if (!f) throw new UserError('Bulunamadı', 404);
-        return sendFile(req, res, f, { cache: 'public, max-age=86400' });
+        // import map (satır içi betik) CSP ile engellendiği için "preact" çıplak içe aktarımı yeniden yazılır
+        let js = await fsp.readFile(f, 'utf8');
+        js = js.replace(/from\s*["']preact["']/g, 'from"/vendor/preact.js"');
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+        return res.end(js);
       }
       let file = pathname === '/' ? '/index.html' : pathname;
       const abs = path.join(PUBLIC, path.normalize(file));

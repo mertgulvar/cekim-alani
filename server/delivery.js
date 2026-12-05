@@ -214,7 +214,7 @@ export function buildPackage(app, projectId, { partial = false, includePdf = fal
     const date = dateInTz(null, app.settings.timezone);
     const colorTag = p.isDemo ? '_DEMO' : p.colorMode === 'adobe' ? '' : p.colorMode === 'demo' ? '_DEMO_RENK' : '_KADRAJ_RENKSIZ';
     const zipName = `${projectSlug(p)}_v${String(version).padStart(2, '0')}_${date}${colorTag}${partial && (notReady.length || failed.length) ? '_KISMI' : ''}.zip`;
-    const dir = path.join(app.paths.deliveries, projectSlug(p) + '_' + p.id.slice(-6));
+    const dir = path.join(app.settings.outputDir && (await exists(app.settings.outputDir)) ? app.settings.outputDir : app.paths.deliveries, projectSlug(p) + '_' + p.id.slice(-6));
     await fsp.mkdir(dir, { recursive: true });
     const zipFile = path.join(dir, zipName);
     if (await exists(zipFile)) throw new UserError('Aynı adlı paket zaten var; önceki paketin üstüne yazılmaz');
