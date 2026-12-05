@@ -19,7 +19,7 @@ Dal: `claude/beautiful-dijkstra-2fdzfs` (PR açılmadı).
 
 ## Son geçen komut
 
-`npm test` — sonuç TEST_RAPORU.md’de.
+`npm test` → 32/32 geçti (Linux, Node 22.23.5). `npm run perf` (50/200/500) ve `npm run screens` geçti, konsol hatası yok. Ayrıntı: TEST_RAPORU.md, PERFORMANS.md.
 
 ## Kalan testler / sıradaki iş
 
