@@ -64,6 +64,12 @@ function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
     }
   };
   const open = list.filter((x) => !x.crops[fmt]?.ready).length;
+  // henüz hesaplanmamış kadrajlar (…) varsa önerileri bir kez topluca hazırla
+  const missingCrops = list.some((x) => !x.crops[fmt]);
+  useEffect(() => {
+    if (!missingCrops) return;
+    get(`/api/projects/${p.id}/check`).then(reload).catch(() => {});
+  }, [fmt, missingCrops]);
   async function bulkApprove() {
     try {
       await get(`/api/projects/${p.id}/check`); // tüm satırlar için kadraj önerisi hazırlanır
@@ -73,7 +79,10 @@ function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
         return c && !c.ready && !c.violations && !c.upscale && c.status !== 'needs_decision' && c.method !== 'merkez-onizleme';
       });
       const skipped = fresh.filter((x) => !x.crops[fmt]?.ready).length - ok.length;
-      if (!ok.length) return toast(`Toplu onaya uygun kare yok${skipped ? ` — ${skipped} kare tek tek bakılmalı` : ''}`);
+      if (!ok.length) {
+        reload();
+        return toast(skipped ? `Toplu onaya uygun kare yok — ${skipped} kare tek tek bakılmalı` : 'Tüm kadrajlar zaten hazır');
+      }
       const yes = await confirmDialog({
         title: `${ok.length} kadraj onaylansın mı?`,
         body: html`<p>Koruma alanı kesmeyen, büyütme gerektirmeyen ve bir hedefe (elle, yakın kare veya demo) dayanan kadrajlar onaylanır.</p><p class="muted small">${skipped ? `${skipped} kare (kesme, büyütme, karar bekleyen veya algılamasız merkez önizlemesi) listede kalır.` : ''}</p>`,
