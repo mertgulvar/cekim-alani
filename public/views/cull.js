@@ -114,6 +114,8 @@ export function CullView({ data, p, reload, updateAssets, setProject, route }) {
       else if (k === '0') select(targets(), { pick: 'undecided' });
       else if (k === 'f' && a) select(targets(), { favorite: !a.favorite });
       else if (k === 'k' && a) select(targets(), { coverCandidate: !a.coverCandidate });
+      else if (k === 's' && a) setAsset({ storyPick: !a.storyPick });
+      else if (k === 'v' && a) setAsset({ coverPick: !a.coverPick });
       else if (k === 'g') setMode(mode === 'grid' ? 'loupe' : 'grid');
       else if (k === 'c') startCompare();
       else if (k === 'p') setRight(!right);
@@ -399,8 +401,8 @@ function Inspector({ a, p, data, select, setAsset, reload }) {
       <h4>Story ve kapak</h4>
       <p class="muted small">Feed seçimi Story’ye otomatik atanmaz. Her format kendi kadrajını taşır.</p>
       <div class="row gap wrap">
-        <button class=${cls('btn small', a.storyPick && 'on')} onClick=${() => setAsset({ storyPick: !a.storyPick })}>${a.storyPick ? '✓ Story’de' : 'Bu kareyi Story’de kullan'}</button>
-        <button class=${cls('btn small', a.coverPick && 'on')} onClick=${() => setAsset({ coverPick: !a.coverPick })}>${a.coverPick ? '✓ Reels kapağı' : 'Bu kareyi kapak olarak kullan'}</button>
+        <button class=${cls('btn small', a.storyPick && 'on')} onClick=${() => setAsset({ storyPick: !a.storyPick })}>${a.storyPick ? '✓ Story’de (S)' : 'Bu kareyi Story’de kullan (S)'}</button>
+        <button class=${cls('btn small', a.coverPick && 'on')} onClick=${() => setAsset({ coverPick: !a.coverPick })}>${a.coverPick ? '✓ Reels kapağı (V)' : 'Bu kareyi kapak olarak kullan (V)'}</button>
       </div>
     </div>
     ${a.flags?.length > 0 && html`<div class="alert"><span class="ic">!</span><div><b>Kontrol et</b> (isteğe bağlı): ${a.flags.map((f) => f.label).join(', ')}<div class="small muted">${a.qualityMethod}. Kasıtlı bulanıklık, loş ışık ve spot estetiği sizin kararınızdır; işaret seçimi paketten çıkarmaz.</div></div></div>`}

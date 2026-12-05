@@ -159,7 +159,7 @@ function SummaryTab({ data, p, reload, setProject, route }) {
       toast(`Arşiv: ${done.result.copied} kopyalandı, ${done.result.deduped} zaten vardı${done.result.failed ? `, ${done.result.failed} hata` : ''}`, done.result.failed ? 'error' : 'ok');
       reload();
     } catch (e) {
-      errorToast(e);
+      if (!e.job) errorToast(e);
     }
   };
   const counts = lastImport?.counts;

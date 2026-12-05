@@ -64,6 +64,29 @@ function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
     }
   };
   const open = list.filter((x) => !x.crops[fmt]?.ready).length;
+  async function bulkApprove() {
+    try {
+      await get(`/api/projects/${p.id}/check`); // tüm satırlar için kadraj önerisi hazırlanır
+      const fresh = (await get(`/api/projects/${p.id}`)).assets.filter((x) => inFormat(x, fmt));
+      const ok = fresh.filter((x) => {
+        const c = x.crops[fmt];
+        return c && !c.ready && !c.violations && !c.upscale && c.status !== 'needs_decision' && c.method !== 'merkez-onizleme';
+      });
+      const skipped = fresh.filter((x) => !x.crops[fmt]?.ready).length - ok.length;
+      if (!ok.length) return toast(`Toplu onaya uygun kare yok${skipped ? ` — ${skipped} kare tek tek bakılmalı` : ''}`);
+      const yes = await confirmDialog({
+        title: `${ok.length} kadraj onaylansın mı?`,
+        body: html`<p>Koruma alanı kesmeyen, büyütme gerektirmeyen ve bir hedefe (elle, yakın kare veya demo) dayanan kadrajlar onaylanır.</p><p class="muted small">${skipped ? `${skipped} kare (kesme, büyütme, karar bekleyen veya algılamasız merkez önizlemesi) listede kalır.` : ''}</p>`,
+        ok: 'Onayla',
+      });
+      if (!yes) return;
+      for (const x of ok) await post(`/api/assets/${x.id}/crop/${fmt}/approve`, {});
+      toast(`${ok.length} kadraj onaylandı`, 'ok');
+      reload();
+    } catch (e) {
+      errorToast(e);
+    }
+  }
   return html`<div class="desk" style="grid-template-columns:230px minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);height:calc(100vh - 226px)">
     <aside class="left">
       <h4>Format</h4>
@@ -73,6 +96,7 @@ function CropDesk({ data, p, reload, updateAssets, setProject, route }) {
         return html`<button class=${cls('filter', fmt === k && 'on')} onClick=${() => (setFmt(k), setCur(null), setQuery({ format: k, kare: '' }))}><span>${l}</span><span class="c">${n.length}${o ? ` · ${o}!` : ''}</span></button>`;
       })}
       <label class="row gap small" style="margin:10px 0"><input type="checkbox" checked=${onlyOpen} onChange=${(e) => setOnlyOpen(e.target.checked)} /> Yalnız onay bekleyenler (${open})</label>
+      ${open > 0 && html`<button class="btn small" style="margin-bottom:8px;width:100%" onClick=${() => bulkApprove()} title="Koruma alanı kesmeyen ve büyütme gerektirmeyen kadrajlar">Sorunsuzları toplu onayla…</button>`}
       <div class="col" style="gap:4px">
         ${shown.map((x) => {
           const c = x.crops[fmt];
