@@ -31,6 +31,7 @@ const SAMPLES = path.join(ROOT, 'ornekler', 'ornek-cikti');
   const errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));
   pg.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  pg.on('response', (r) => r.status() === 404 && errors.push('404 ' + r.url().replace(/^https?:\/\/[^/]+/, '')));
   const shot = (name) => pg.screenshot({ path: path.join(SHOTS, name + '.png') });
   const nav = async (h, wait = 2000) => {
     await pg.evaluate((x) => (location.hash = x), h);
@@ -78,6 +79,7 @@ const SAMPLES = path.join(ROOT, 'ornekler', 'ornek-cikti');
   // seri karşılaştırma
   await nav(`#/proje/${pid}/secki?filtre=all&gorunum=groups&tur=`, 1500);
   await shot('02-seri-gruplari');
+  await pg.waitForSelector('.group', { timeout: 15000 });
   const groups = await pg.$$('.group');
   await groups[Math.min(3, groups.length - 1)].click();
   await pg.waitForTimeout(800);
@@ -135,7 +137,7 @@ const SAMPLES = path.join(ROOT, 'ornekler', 'ornek-cikti');
       const ex = await api('POST', `/api/archive/${o.id}/export`, { dir: outDir });
       const s = shaOf(path.join(srcDir, o.origName));
       const e = shaOf(ex.file);
-      rows.push(`| ${o.origName} | ${o.meta?.width}×${o.meta?.height} | \`${s.slice(0, 16)}…\` | \`${o.sha256.slice(0, 16)}…\` | \`${e.slice(0, 16)}…\` | ${s === o.sha256 && s === e ? 'eşit' : 'FARKLI'} |`);
+      rows.push(`| ${o.origName} | ${o.meta?.width ? `${o.meta.width}×${o.meta.height}` : "okunamadı (bozuk/kesik dosya)"} | \`${s.slice(0, 16)}…\` | \`${o.sha256.slice(0, 16)}…\` | \`${e.slice(0, 16)}…\` | ${s === o.sha256 && s === e ? 'eşit' : 'FARKLI'} |`);
     }
     fs.writeFileSync(
       path.join(SAMPLES, 'DEMO_arsiv_hash_eslemesi.md'),

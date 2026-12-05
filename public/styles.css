@@ -342,3 +342,5 @@ table.t tr:hover td { background: #26282c; }
   .card { border-color: #ccc; background: #fff; }
 }
 .grid > .card + .card { margin-top: 0; }
+.hero-actions > a.btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 42px; }
+@media (max-width: 860px) { .hero-actions > a.btn { flex: 1 1 100%; } }

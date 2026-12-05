@@ -20,9 +20,9 @@ export function TodayView() {
     e.preventDefault();
     if (!title.trim()) return;
     try {
-      await post('/api/tasks', { title, top: true });
+      await post('/api/tasks', { title, top: true, dueDate: todayYmd() });
       setTitle('');
-      toast('Görev eklendi', 'ok');
+      toast('Görev bugüne eklendi', 'ok');
       load();
     } catch (err) {
       errorToast(err);

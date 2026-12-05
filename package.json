@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test --test-concurrency=1 test/",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
     "demo": "node scripts/demo-uret.js",
     "perf": "node scripts/perf.js",
     "screens": "node scripts/ekran-goruntuleri.cjs"

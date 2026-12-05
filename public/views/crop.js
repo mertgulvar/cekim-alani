@@ -381,7 +381,7 @@ function CropEditor({ a, fmt, p, setProject, onChanged, onNext, onPrev, pos, rel
           <${Guides} fmt=${fmt} g=${g} />
         </div>`}
         ${!plain && c.mode === 'pad' && html`<div class="edge-note" style="left:8px;top:8px">Düz kenar modu: görüntünün tamamı ${fmt === 'feed' ? '4:5' : '9:16'} içine sığdırılır, boşluk ${c.padColor} düz renkle doldurulur (üretken dolgu yok).</div>`}
-        ${!plain && cur && cutEdges.length > 0 && html`<div class="edge-note" style="right:8px;bottom:8px">Kaynaktan kesilen kenar: ${cutEdges.join(', ')}</div>`}
+        ${!plain && cur && cutEdges.length > 0 && html`<div class="edge-note" style="left:8px;bottom:8px">Kırpma dışında kalan: ${cutEdges.join(', ')}</div>`}
         ${drawing && html`<div class="drawing" style=${B(drawing)}></div>`}
       </div>
     </div>

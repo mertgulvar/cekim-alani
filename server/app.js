@@ -143,6 +143,8 @@ export class App {
         job.result = result ?? null;
         job.status = cancelled ? 'cancelled' : 'done';
         if (cancelled) job.message = 'İptal edildi — tamamlananlar korunur';
+        // Süren adımı anlatan mesaj (“…doğrulanıyor…”) bitmiş işte yanıltıcı kalmasın
+        else if (!job.message || /…$|\.\.\.$/.test(job.message)) job.message = 'Tamamlandı';
       } catch (err) {
         job.status = 'failed';
         job.error = friendlyError(err);

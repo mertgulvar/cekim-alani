@@ -51,6 +51,16 @@ export function CullView({ data, p, reload, updateAssets, setProject, route }) {
   const [right, setRight] = useState(true);
   const [multi, setMulti] = useState(new Set());
   const [thumbSize, setThumbSize] = useState(170);
+  // Aynı görünümde adres değişirse (bağlantı, geri tuşu) filtre/görünüm/kare izlensin
+  useEffect(() => {
+    if (route.query.filtre) setFilter(route.query.filtre);
+  }, [route.query.filtre]);
+  useEffect(() => {
+    if (route.query.gorunum) (setMode(route.query.gorunum), setGroupId(null));
+  }, [route.query.gorunum]);
+  useEffect(() => {
+    if (route.query.kare) setCur(route.query.kare);
+  }, [route.query.kare]);
   const list = useMemo(() => {
     let l = all.filter((a) => passes(a, filter));
     if (groupId) {

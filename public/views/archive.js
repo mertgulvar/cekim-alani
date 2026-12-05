@@ -137,7 +137,7 @@ function Search({ st, initial }) {
       <div class="row between wrap" style="margin-bottom:8px"><span class="muted">${res ? `${res.total} sonuç` : 'Aranıyor…'}${multi.size ? ` · ${multi.size} seçili` : ''}</span>
         ${multi.size > 0 && html`<div class="row gap"><button class="btn small" onClick=${() => bulk('tag')}>Etiket ekle</button><button class="btn small" onClick=${() => bulk('collection')}>Koleksiyona ekle</button><button class="btn small" onClick=${() => bulk('project')}>Yeni işte kullan</button><button class="btn ghost small" onClick=${() => setMulti(new Set())}>Seçimi temizle</button></div>`}</div>
       ${res && res.items.length ? html`<div class="obj-grid">${res.items.map((o) => html`<button class=${cls('obj', (sel === o.id || multi.has(o.id)) && 'on')} onClick=${(e) => { if (e.shiftKey || e.ctrlKey || e.metaKey) { const s = new Set(multi); s.has(o.id) ? s.delete(o.id) : s.add(o.id); setMulti(s); } else setSel(o.id); }}>
-          <img loading="lazy" src=${`/api/archive/${o.id}/thumb`} alt="" />
+          <${Thumb} o=${o} />
           <div class="m"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.favorite ? '★ ' : ''}${o.origName}</div>
             <div class="muted">${o.meta?.width ? `${o.meta.width}×${o.meta.height}` : ''} · ${o.mode === 'reference' ? 'referans' : o.status === 'complete' ? '✓ doğrulandı' : 'yarım'}${o.usage?.length ? ` · ${o.usage.length} teslim` : ''}</div></div>
         </button>`)}</div>` : res ? html`<div class="empty">${st?.objects ? 'Bu filtreyle sonuç yok.' : 'Arşiv boş. “Arşive ekle” sekmesinden veya proje özetinden orijinal kopyalayın.'}</div>` : ''}
@@ -191,7 +191,7 @@ function Detail({ id, onChange, cols }) {
     }
   };
   return html`<div class="card col gap">
-    <img src=${`/api/archive/${o.id}/thumb`} alt="" style="width:100%;border-radius:6px;background:#000" />
+    <${Thumb} o=${o} style="width:100%;border-radius:6px;background:#000" />
     <b>${o.origName}</b>
     <dl class="kv">
       <dt>Durum</dt><dd>${o.mode === 'reference' ? 'Referans (kopyalanmadı)' : o.status === 'complete' ? '✓ Kopyalandı ve doğrulandı' : 'Yarım kopya'}</dd>
@@ -308,7 +308,7 @@ function Collections() {
           ${c.removed?.length > 0 && html`<button class="btn small" onClick=${async () => (await post(`/api/collections/${c.id}/undo`), load())}>Son çıkarmayı geri al</button>`}
           <button class="btn small" onClick=${async () => { try { const done = await watchJob(await post(`/api/collections/${c.id}/export`)); toast(`${done.result.ok} orijinal dışa çıkarıldı (SHA-256 eşleşti)${done.result.failed ? `, ${done.result.failed} hata` : ''}`, done.result.failed ? 'error' : 'ok', 9000); } catch (e) { if (!e.job) errorToast(e); } }}>Orijinalleri dışa çıkar</button></div></div>
         <p class="muted small">Koleksiyondan çıkarmak arşivden silmez.</p>
-        <div class="obj-grid">${items.map((o) => html`<div class="obj"><img src=${`/api/archive/${o.id}/thumb`} alt="" /><div class="m row between"><span style="overflow:hidden;text-overflow:ellipsis">${o.origName}</span><button class="btn ghost small" onClick=${async () => (await post(`/api/collections/${c.id}/remove`, { ids: [o.id] }), load())}>Çıkar</button></div></div>`)}</div>
+        <div class="obj-grid">${items.map((o) => html`<div class="obj"><${Thumb} o=${o} /><div class="m row between"><span style="overflow:hidden;text-overflow:ellipsis">${o.origName}</span><button class="btn ghost small" onClick=${async () => (await post(`/api/collections/${c.id}/remove`, { ids: [o.id] }), load())}>Çıkar</button></div></div>`)}</div>
         ${!items.length && html`<div class="empty">Koleksiyon boş. “Ara ve bul” sekmesinde öğeleri seçip “Koleksiyona ekle”.</div>`}` : html`<div class="empty">Koleksiyon yok.</div>`}
     </section>
   </div>`;
@@ -385,4 +385,13 @@ export function Storage() {
       <p class="small">${s.archive.text}${s.archive.free != null ? ` · boş ${fmtBytes(s.archive.free)}` : ''}</p>
     </section>
   </div>`;
+}
+
+/** Arşiv küçük resmi; üretilemediyse (ör. bozuk/desteklenmeyen dosya) uzantı etiketi gösterir. */
+function Thumb({ o, style = '' }) {
+  if (o.thumb === false) {
+    const ext = (o.origName.split('.').pop() || '?').toUpperCase();
+    return html`<div class="noprev" style=${`display:flex;align-items:center;justify-content:center;aspect-ratio:3/2;background:#111;color:#888;font-weight:600;${style}`} title="Önizleme üretilemedi">${ext}</div>`;
+  }
+  return html`<img loading="lazy" src=${`/api/archive/${o.id}/thumb`} alt="" style=${style} />`;
 }

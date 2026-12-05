@@ -284,7 +284,7 @@ export function suggestCrop({ W, H, formatKey, subjects = [], protects = [], dir
     }
   }
   const cut = sNorm ? sourceCutEdges(sNorm) : [];
-  if (cut.length) reasons.push(`Kaynakta zaten kesik: ${cut.join(', ')} (yeni kırpma ihlali değil)`);
+  if (cut.length) reasons.push(`Kişi fotoğrafın kendisinde zaten kesik (${cut.join(", ")} kenar) — yeni kırpma ihlali değil`);
   if (fmt.h / wide.height > 1) {
     reasons.push(`Büyütme gerekir: ${wide.width}×${wide.height} → ${fmt.w}×${fmt.h}`);
     status = 'needs_review';
