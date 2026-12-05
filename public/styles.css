@@ -321,10 +321,15 @@ table.t tr:hover td { background: #26282c; }
   .g2, .g3, .g4 { grid-template-columns: 1fr; }
   .desk { grid-template-columns: 1fr; height: auto; }
   .desk > .left, .desk > .right { grid-row: auto; border: 0; }
-  .search input { width: 150px; }
   .search-pop { width: calc(100vw - 20px); right: -10px; }
-  .topbar { gap: 8px; overflow-x: auto; }
-  .nav a { padding: 6px 6px; }
+  .shell { grid-template-rows: auto 1fr; }
+  .topbar { gap: 6px 8px; flex-wrap: wrap; padding: 6px 10px; height: auto; }
+  .logo { font-size: 13px; }
+  .nav { order: 3; width: 100%; overflow-x: auto; }
+  .nav a { padding: 6px 8px; white-space: nowrap; }
+  .search { flex: 1; min-width: 0; }
+  .search input { width: 100%; }
+  .desk > * { grid-column: 1 !important; grid-row: auto !important; }
   .page { padding: 14px 12px 60px; }
   .jobs { width: calc(100vw - 28px); }
   .hide-sm { display: none !important; }

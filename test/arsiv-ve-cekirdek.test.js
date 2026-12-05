@@ -357,3 +357,40 @@ test('HTTP: yalnız 127.0.0.1, Host denetimi, oturum çerezi, Origin denetimi', 
     srv.ctl.app.close();
   }
 });
+
+test('ertesi gün: uygulama yeniden açılır, görev eklenir, 6000×4000 orijinal bayt-birebir çıkar, aynı ayarlarla yeni maç', { timeout: 120000 }, async () => {
+  const dir = tmpDir('kutuphane-ertesi');
+  const src = tmpDir('kart');
+  const f = await bigJpeg(path.join(src, 'MAC_0001.JPG'), { seed: 9 });
+  const sha = await sha256File(f);
+  let app = new App(dir);
+  ensureTemplates(app.db);
+  const p = P.createProject(app, { name: 'FB – Efes', templateId: 'mac-gunu' });
+  p.naming = { ...p.naming, eventCode: 'FB_EFES', pattern: 'event_seq' };
+  p.jpegQuality = 88;
+  await P.importPaths(app, p.id, [src])._promise;
+  const root = tmpDir('arsiv');
+  await A.setArchiveRoot(app, root);
+  await A.addToArchive(app, P.projectAssets(app, p.id).map((a) => ({ path: a.sourcePath, assetId: a.id, sha256: a.sha256 })), { projectId: p.id })._promise;
+  app.store.flush();
+  app.close();
+
+  // ertesi gün
+  app = new App(dir);
+  assert.ok(app.db.projects[p.id], 'proje yeniden açıldı');
+  const t = T.createTask(app, { title: 'Dünkü maçın teslimini kontrol et', projectId: p.id });
+  assert.ok(T.listTasks(app).some((x) => x.id === t.id));
+  const obj = Object.values(app.db.archive).find((o) => o.sha256 === sha);
+  assert.equal(obj.meta.width, 6000);
+  assert.equal(obj.meta.height, 4000);
+  const ex = await A.exportOriginal(app, obj.id, tmpDir('cikti'));
+  assert.deepEqual(fs.readFileSync(ex.file), fs.readFileSync(f), 'bayt-birebir');
+  // aynı ayarlarla yeni maç: medya ve onaylar taşınmaz
+  const tpl = (await import('../server/templates.js')).templateFromProject(app.db.projects[p.id], 'FB ayarları');
+  app.db.templates[tpl.id] = tpl;
+  const p2 = P.createProject(app, { name: 'FB – Galatasaray', templateId: tpl.id });
+  assert.equal(p2.naming.eventCode, 'FB_EFES');
+  assert.equal(p2.jpegQuality, 88);
+  assert.equal(P.projectAssets(app, p2.id).length, 0);
+  app.close();
+});

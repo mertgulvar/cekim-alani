@@ -874,7 +874,12 @@ export function createServer(ctl, { port }) {
         res.writeHead(403);
         return res.end('Yalnız yerel erişim');
       }
-      const pathname = decodeURIComponent(url.pathname);
+      let pathname;
+      try {
+        pathname = decodeURIComponent(url.pathname);
+      } catch {
+        throw new UserError('Geçersiz adres', 400);
+      }
       if (pathname.startsWith('/api/')) {
         const cookie = req.headers.cookie || '';
         const ok = cookie.split(/;\s*/).some((c) => c === `ca_oturum=${token}`);

@@ -11,7 +11,7 @@
     "test": "node --test --test-concurrency=1 test/",
     "demo": "node scripts/demo-uret.js",
     "perf": "node scripts/perf.js",
-    "screens": "node scripts/ekran-goruntuleri.js"
+    "screens": "node scripts/ekran-goruntuleri.cjs"
   },
   "repository": { "type": "git", "url": "git+https://github.com/mertgulvar/cekim-alani.git" },
   "license": "UNLICENSED",
